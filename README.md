@@ -14,6 +14,7 @@ Seznam v jedné větě, aby šlo rychle najít, kde se co děje (`app.js` = web,
 
 | Pravidlo | Kde |
 |---|---|
+| Termíny = první termín + počet týdnů, bez dat v „Vynechat termíny“ (`cfg.skip`). Po otevření se ukáže termín aktuálního týdne (po–ne), když v týdnu žádný není, nejbližší další | `days`, `currentIdx` |
 | Kapacita je celé číslo 1–200, když je plno, ANO se zablokuje | `app_set_status`, `app_save_cfg` |
 | Záskok má přednost podle pořadí „šel bych“ do 24 h před začátkem, potom první ANO | `app_set_status`, `stats` / `priorityActive` |
 | Trenér se dělí mezi všechna ANO, nahoru na celé koruny. Kurt nahoru na desetikoruny, přebytek jde do kasy | `stats` |

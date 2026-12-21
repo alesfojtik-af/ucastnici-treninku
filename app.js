@@ -66,13 +66,15 @@ const ctName = () => C().ct?.name || "Kurt";
 function days() {
   const c = C();
   if (c.type === "once") return [c.date];
-  const start = Date.parse(c.start + "T12:00:00Z"), n = Math.max(1, +c.weeks || 1);
-  return [...Array(n).keys()].map(i => iso(start + i * 7 * DAY));
+  const start = Date.parse(c.start + "T12:00:00Z"), n = Math.max(1, +c.weeks || 1), skip = c.skip || [];
+  return [...Array(n).keys()].map(i => iso(start + i * 7 * DAY)).filter(d => !skip.includes(d));
 }
 function todayIso() { const t = Date.now(); return iso(t + (pragueOffset(iso(t)) === "+02:00" ? 2 : 1) * 3600e3); }
+// Výchozí termín: ten v aktuálním týdnu (po–ne), i když už proběhl. Když v týdnu žádný není, nejbližší další.
 function currentIdx() {
-  const ds = days(), t = todayIso();
-  const i = ds.findIndex(d => d >= t);
+  const ds = days(), t = todayIso(), dow = (new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const monday = iso(Date.parse(t + "T12:00:00Z") - dow * DAY);
+  const i = ds.findIndex(d => d >= monday);
   return i < 0 ? ds.length - 1 : i;
 }
 const inPrep = d => C().model === "prepay" && d >= C().prepFrom && d <= C().prepTo;
@@ -514,7 +516,8 @@ function cfgGroupPanel() {
     ${cfgText("coach", "Trenér / organizátor", c.coach)}
     ${cfgText("place", "Místo", c.place)}${cfgText("season", "Sezóna", c.season, "zobrazí se v hlavičce")}
     ${c.type === "once" ? cfgText("date", "Datum", c.date, "", "date")
-      : cfgText("dow", "Den v týdnu", c.dow) + cfgText("start", "První termín", c.start, "", "date") + cfgNum("weeks", "Počet termínů", "", c.weeks, "×")}
+      : cfgText("dow", "Den v týdnu", c.dow) + cfgText("start", "První termín", c.start, "", "date") + cfgNum("weeks", "Počet termínů", "", c.weeks, "×")
+        + cfgText("skip", "Vynechat termíny", (c.skip || []).join(", "), "data RRRR-MM-DD oddělená čárkou, např. prázdniny")}
     ${cfgText("time", "Začátek", c.time, "", "time")}${cfgText("end", "Konec", c.end, "", "time")}
     ${cfgNum("cap", "Kapacita", "hráčů", c.cap, "os.")}
   </div>`;
@@ -677,7 +680,8 @@ document.addEventListener("change", async e => {
     const cfg = JSON.parse(JSON.stringify(C()));
     if (t.dataset.cf) {
       const path = t.dataset.cf.split("."); let o = cfg; while (path.length > 1) { const k = path.shift(); o = o[k] ||= {}; }
-      o[path[0]] = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : +t.value) : t.value;
+      o[path[0]] = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : +t.value)
+        : t.dataset.cf === "skip" ? t.value.split(/[\s,;]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) : t.value;
     }
     const r = await act("app_save_cfg", { p_slug: slug, p_pin: anyPin(), p_name: $("#gname")?.value || D.group.name, p_cfg: cfg, p_admin_email: null }, "Uloženo");
     if (r?.error === "pin") { store.set("pin:" + slug, null); toast("PIN už neplatí, přihlaste se znovu."); render(); }
